@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TranscriptAI — Instant Transcription & Summarization</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-primary: #0B0F1A;
+      --bg-secondary: #111827;
+      --bg-surface: #1A2236;
+      --bg-surface-hover: #1F293D;
+      --bg-elevated: #212A3F;
+      --bg-input: #151D2E;
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --text-inverse: #0F172A;
+
+      --accent: #22C55E;
+      --accent-hover: #16A34A;
+      --accent-soft: rgba(34, 197, 94, 0.12);
+      --accent-glow: rgba(34, 197, 94, 0.25);
+
+      --purple: #A78BFA;
+      --purple-soft: rgba(167, 139, 250, 0.12);
+
+      --blue: #60A5FA;
+      --blue-soft: rgba(96, 165, 250, 0.12);
+
+      --border: #1E293B;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --border-accent: rgba(34, 197, 94, 0.3);
+
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.5);
+      --shadow-glow: 0 0 40px rgba(34, 197, 94, 0.15);
+
+      --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --max-w: 720px;
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background:
+        radial-gradient(ellipse 600px 400px at 20% 10%, rgba(34, 197, 94, 0.06) 0%, transparent 70%),
+        radial-gradient(ellipse 500px 500px at 80% 20%, rgba(167, 139, 250, 0.04) 0%, transparent 70%),
+        radial-gradient(ellipse 800px 300px at 50% 90%, rgba(34, 197, 94, 0.03) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+
+    .app { position: relative; z-index: 1; max-width: var(--max-w); margin: 0 auto; padding: 32px 20px 60px; }
+
+    /* ─── HEADER ─── */
+    .header { text-align: center; margin-bottom: 40px; padding-top: 16px; }
+
+    .logo { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+
+    .logo-icon {
+      width: 40px; height: 40px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent), #16A34A);
+      display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-glow);
+    }
+    .logo-icon svg { width: 22px; height: 22px; color: white; }
+
+    .logo-text {
+      font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    .header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.5rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #FFFFFF 30%, #94A3B8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .header p { font-size: 1.05rem; color: var(--text-secondary); max-width: 500px; margin: 0 auto; }
+
+    /* ─── PIPELINE BADGE ─── */
+    .pipeline {
+      display: flex; align-items: center; justify-content: center; gap: 0; margin: 18px auto 0; width: fit-content;
+    }
+    .pipeline-step {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.72rem; font-weight: 600; padding: 5px 12px;
+      border-radius: var(--radius-full); letter-spacing: 0.03em;
+    }
+    .pipeline-step.deepgram { background: var(--blue-soft); color: var(--blue); }
+    .pipeline-step.gemini { background: var(--accent-soft); color: var(--accent); }
+    .pipeline-step svg { width: 13px; height: 13px; }
+    .pipeline-arrow { color: var(--text-muted); font-size: 0.75rem; padding: 0 6px; }
+
+    /* ─── API KEY CARD ─── */
+    .api-setup {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 28px;
+      transition: border-color var(--transition-normal);
+    }
+    .api-setup:focus-within { border-color: var(--border-accent); }
+
+    .api-setup-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+      cursor: pointer; user-select: none;
+    }
+    .api-setup-header .api-section-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.8rem; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .api-section-title svg { width: 14px; height: 14px; }
+    .api-section-title.deepgram-icon { color: var(--blue); }
+    .api-section-title.gemini-icon { color: var(--accent); }
+
+    .chevron { transition: transform var(--transition-normal); }
+    .chevron.open { transform: rotate(180deg); }
+
+    .api-fields { display: flex; flex-direction: column; gap: 12px; }
+    .api-fields.collapsed { display: none; }
+
+    .field-group {
+      background: var(--bg-input); border-radius: var(--radius-md); padding: 14px 16px;
+      border: 1px solid var(--border-subtle); transition: border-color var(--transition-fast);
+    }
+    .field-group:focus-within { border-color: var(--accent); }
+
+    .field-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .api-input-row { display: flex; gap: 8px; }
+
+    .api-input {
+      flex: 1; background: transparent; border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 8px 12px;
+      font-family: var(--font); font-size: 0.85rem; color: var(--text-primary);
+      outline: none; transition: border-color var(--transition-fast);
+    }
+    .api-input::placeholder { color: var(--text-muted); }
+    .api-input:focus { border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-family: var(--font); font-weight: 600; font-size: 0.85rem;
+      border: none; border-radius: var(--radius-sm); cursor: pointer;
+      transition: all var(--transition-fast); white-space: nowrap; touch-action: manipulation;
+    }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn-primary { background: var(--accent); color: var(--text-inverse); padding: 10px 20px; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-sm { font-size: 0.78rem; padding: 7px 14px; }
+
+    .btn-icon {
+      padding: 7px; border-radius: var(--radius-sm); background: transparent;
+      color: var(--text-muted); border: none; cursor: pointer;
+      transition: all var(--transition-fast); display: inline-flex;
+      align-items: center; justify-content: center;
+    }
+    .btn-icon:hover { color: var(--text-primary); background: var(--bg-surface-hover); }
+
+    .field-hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 8px; }
+    .field-hint a { color: var(--accent); text-decoration: none; }
+    .field-hint a:hover { text-decoration: underline; }
+
+    .api-status {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; font-weight: 500; padding: 5px 10px;
+      border-radius: var(--radius-full); width: fit-content;
+    }
+    .api-status.connected { background: var(--accent-soft); color: var(--accent); }
+    .api-status .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    /* ─── MODEL SELECTORS ─── */
+    .model-row {
+      display: flex; gap: 12px; margin-bottom: 16px;
+    }
+    .model-field {
+      flex: 1; background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 12px 14px;
+    }
+    .model-field label {
+      display: block; font-size: 0.7rem; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;
+    }
+    .model-field select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 8px 10px;
+      font-family: var(--font); font-size: 0.82rem; font-weight: 500;
+      color: var(--text-primary); outline: none; cursor: pointer;
+      transition: border-color var(--transition-fast);
+      appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px;
+    }
+    .model-field select:focus { border-color: var(--accent); }
+    .model-field select option { background: var(--bg-secondary); color: var(--text-primary); }
+
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* ─── UPLOAD ZONE ─── */
+    .upload-zone {
+      position: relative; background: var(--bg-surface);
+      border: 2px dashed var(--border); border-radius: var(--radius-xl);
+      padding: 48px 32px; text-align: center; cursor: pointer;
+      transition: all var(--transition-normal); overflow: hidden;
+    }
+    .upload-zone::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, var(--accent-soft), var(--purple-soft));
+      opacity: 0; transition: opacity var(--transition-normal);
+    }
+    .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: var(--bg-surface-hover); }
+    .upload-zone:hover::before, .upload-zone.dragover::before { opacity: 1; }
+    .upload-zone.has-file { padding: 28px 32px; border-style: solid; border-color: var(--border-accent); }
+
+    .upload-content { position: relative; z-index: 1; }
+    .upload-icon {
+      width: 56px; height: 56px; margin: 0 auto 16px; border-radius: var(--radius-lg);
+      background: var(--accent-soft); display: flex; align-items: center; justify-content: center;
+      transition: transform var(--transition-normal);
+    }
+    .upload-zone:hover .upload-icon { transform: scale(1.08); }
+    .upload-icon svg { width: 28px; height: 28px; color: var(--accent); }
+    .upload-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+    .upload-subtitle { font-size: 0.88rem; color: var(--text-muted); }
+    .upload-subtitle strong { color: var(--accent); font-weight: 600; }
+
+    .upload-formats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 14px; }
+    .format-tag {
+      font-size: 0.7rem; font-weight: 600; padding: 3px 8px;
+      border-radius: var(--radius-full); background: var(--bg-input);
+      color: var(--text-muted); border: 1px solid var(--border-subtle);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+
+    /* ─── FILE PREVIEW ─── */
+    .file-preview { display: flex; align-items: center; gap: 14px; text-align: left; position: relative; z-index: 1; }
+    .file-thumb {
+      width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--bg-input);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .file-thumb svg { width: 22px; height: 22px; color: var(--accent); }
+    .file-thumb.is-video svg { color: var(--purple); }
+
+    .file-info { flex: 1; min-width: 0; }
+    .file-name { font-size: 0.92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-meta {
+      font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center;
+      gap: 8px; margin-top: 2px;
+    }
+    .file-meta span { display: flex; align-items: center; gap: 3px; }
+
+    .remove-file {
+      color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: var(--radius-sm);
+      border: none; background: none; transition: all var(--transition-fast);
+    }
+    .remove-file:hover { color: var(--danger); background: var(--danger-soft); }
+
+    #fileInput { display: none; }
+
+    /* ─── MEDIA PREVIEW ─── */
+    .media-preview { margin-top: 16px; border-radius: var(--radius-md); overflow: hidden; background: #000; display: none; }
+    .media-preview.visible { display: block; }
+    .media-preview audio, .media-preview video { width: 100%; display: block; max-height: 200px; }
+    .media-preview video { object-fit: contain; max-height: 240px; }
+
+    /* ─── ACTIONS ─── */
+    .actions { display: flex; gap: 12px; margin-top: 20px; }
+    .btn-large { flex: 1; padding: 14px 24px; font-size: 0.95rem; border-radius: var(--radius-md); }
+    .btn-large svg { width: 18px; height: 18px; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+    /* ─── PROGRESS ─── */
+    .progress-container {
+      display: none; margin-top: 20px; padding: 20px 24px;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); animation: fadeSlideIn 0.3s ease-out;
+    }
+    .progress-container.visible { display: block; }
+
+    @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .progress-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .progress-label { font-size: 0.88rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .progress-time { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    .progress-bar-track { height: 4px; background: var(--bg-input); border-radius: 2px; overflow: hidden; }
+    .progress-bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), #34D399);
+      border-radius: 2px; transition: width 0.3s ease; width: 0%;
+    }
+    .progress-bar-fill.indeterminate { width: 100%; animation: indeterminate 1.8s ease-in-out infinite; }
+    @keyframes indeterminate { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+    .progress-status { font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; }
+
+    /* ─── ERROR ─── */
+    .error-toast {
+      display: none; margin-top: 16px; padding: 14px 18px;
+      background: var(--danger-soft); border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: var(--radius-md); font-size: 0.85rem; color: #FCA5A5;
+      animation: fadeSlideIn 0.3s ease-out;
+    }
+    .error-toast.visible { display: flex; align-items: flex-start; gap: 10px; }
+    .error-toast svg { flex-shrink: 0; width: 18px; height: 18px; color: var(--danger); margin-top: 1px; }
+
+    /* ─── RETRY BANNER ─── */
+    .retry-banner {
+      display: none; margin-top: 16px; padding: 12px 18px;
+      background: rgba(167, 139, 250, 0.1); border: 1px solid rgba(167, 139, 250, 0.2);
+      border-radius: var(--radius-md); font-size: 0.85rem; color: #C4B5FD;
+      animation: fadeSlideIn 0.3s ease-out;
+    }
+    .retry-banner.visible { display: flex; align-items: center; gap: 10px; }
+    .retry-banner svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--purple); animation: spin 1.5s linear infinite; }
+
+    /* ─── TABS ─── */
+    .results-section { display: none; margin-top: 28px; animation: fadeSlideIn 0.4s ease-out; }
+    .results-section.visible { display: block; }
+
+    .tabs {
+      display: flex; gap: 4px; background: var(--bg-surface); padding: 4px;
+      border-radius: var(--radius-md); margin-bottom: 16px; border: 1px solid var(--border-subtle);
+    }
+    .tab {
+      flex: 1; padding: 10px 16px; font-family: var(--font); font-size: 0.85rem;
+      font-weight: 600; border: none; border-radius: var(--radius-sm); cursor: pointer;
+      background: transparent; color: var(--text-muted); transition: all var(--transition-fast);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .tab:hover { color: var(--text-secondary); }
+    .tab.active { background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+    .tab svg { width: 15px; height: 15px; }
+
+    .tab-panel { display: none; animation: fadeSlideIn 0.25s ease-out; }
+    .tab-panel.active { display: block; }
+
+    /* ─── CONTENT CARDS ─── */
+    .content-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .card-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .card-toolbar-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .toolbar-actions { display: flex; gap: 4px; }
+
+    .copy-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--font); font-size: 0.75rem; font-weight: 600;
+      padding: 5px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .copy-btn:hover { color: var(--text-primary); border-color: var(--text-muted); }
+    .copy-btn.copied { color: var(--accent); border-color: var(--accent); }
+    .copy-btn svg { width: 13px; height: 13px; }
+
+    .card-body {
+      padding: 20px; max-height: 500px; overflow-y: auto;
+      font-size: 0.92rem; line-height: 1.75; color: var(--text-secondary);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .card-body::-webkit-scrollbar { width: 6px; }
+    .card-body::-webkit-scrollbar-track { background: transparent; }
+    .card-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .card-body::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    .summary-body { font-size: 0.9rem; }
+    .summary-body h3 {
+      font-size: 0.85rem; font-weight: 700; color: var(--text-primary);
+      margin-top: 16px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .summary-body h3:first-child { margin-top: 0; }
+    .summary-body ul { list-style: none; padding: 0; }
+    .summary-body li { position: relative; padding-left: 18px; margin-bottom: 8px; }
+    .summary-body li::before {
+      content: ''; position: absolute; left: 0; top: 9px;
+      width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    }
+
+    /* ─── METRICS ─── */
+    .metrics {
+      display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .metric {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.75rem; font-weight: 500; color: var(--text-muted);
+      padding: 5px 10px; border-radius: var(--radius-full);
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    }
+    .metric svg { width: 13px; height: 13px; }
+    .metric .val { color: var(--text-secondary); font-weight: 600; }
+
+    /* ─── FOOTER ─── */
+    .footer {
+      text-align: center; margin-top: 48px; padding-top: 24px;
+      border-top: 1px solid var(--border-subtle); font-size: 0.78rem; color: var(--text-muted);
+    }
+
+    /* ─── SKELETON ─── */
+    .skeleton-lines { padding: 20px; }
+    .skeleton-line {
+      height: 14px; border-radius: 7px;
+      background: linear-gradient(90deg, var(--bg-input) 25%, var(--bg-surface-hover) 50%, var(--bg-input) 75%);
+      background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; margin-bottom: 10px;
+    }
+    .skeleton-line:nth-child(1) { width: 60%; }
+    .skeleton-line:nth-child(2) { width: 100%; }
+    .skeleton-line:nth-child(3) { width: 85%; }
+    .skeleton-line:nth-child(4) { width: 95%; }
+    .skeleton-line:nth-child(5) { width: 70%; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 640px) {
+      .app { padding: 20px 16px 48px; }
+      .header { margin-bottom: 28px; }
+      .header h1 { font-size: 1.6rem; }
+      .upload-zone { padding: 32px 20px; }
+      .actions { flex-direction: column; }
+      .api-input-row { flex-direction: column; }
+      .model-row { flex-direction: column; gap: 8px; }
+      .pipeline { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </div>
+        <span class="logo-text">TranscriptAI</span>
+      </div>
+      <h1>Transcribe &amp; Summarize<br>Any Audio or Video</h1>
+      <p>Drop a file, hit transcribe. Powered by Deepgram + Gemini — no backend required.</p>
+
+      <!-- Pipeline badge -->
+      <div class="pipeline">
+        <div class="pipeline-step deepgram">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          Deepgram STT
+        </div>
+        <span class="pipeline-arrow">&rarr;</span>
+        <div class="pipeline-step gemini">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          Gemini Summary
+        </div>
+      </div>
+    </header>
+
+    <!-- API KEYS -->
+    <div class="api-setup" id="apiSetup">
+      <!-- Deepgram key -->
+      <div class="api-setup-header" onclick="toggleSection('deepgram')">
+        <div class="api-section-title deepgram-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          Deepgram API Key
+        </div>
+        <svg class="chevron" id="chevron-deepgram" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="api-fields" id="fields-deepgram">
+        <div class="field-group">
+          <div class="api-input-row">
+            <input type="password" id="deepgramKey" class="api-input" placeholder="Paste your Deepgram API key..." autocomplete="off" spellcheck="false">
+            <button class="btn btn-primary btn-sm" onclick="saveKeys()">Save</button>
+            <button class="btn-icon" onclick="toggleKeyVis('deepgramKey')" title="Show/hide key" aria-label="Toggle key visibility">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="field-hint">Get a free key at <a href="https://console.deepgram.com/signup" target="_blank" rel="noopener">Deepgram Console</a> (free tier includes 200 hours)</div>
+        </div>
+      </div>
+
+      <!-- Gemini key -->
+      <div class="api-setup-header" onclick="toggleSection('gemini')" style="margin-top: 12px;">
+        <div class="api-section-title gemini-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          Gemini API Key
+        </div>
+        <svg class="chevron" id="chevron-gemini" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="api-fields" id="fields-gemini">
+        <div class="field-group">
+          <div class="api-input-row">
+            <input type="password" id="geminiKey" class="api-input" placeholder="Paste your Gemini API key..." autocomplete="off" spellcheck="false">
+            <button class="btn-icon" onclick="toggleKeyVis('geminiKey')" title="Show/hide key" aria-label="Toggle key visibility">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="field-hint">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a></div>
+        </div>
+      </div>
+
+      <div class="api-status connected" id="apiStatus" style="display:none">
+        <span class="dot"></span>
+        Keys saved
+      </div>
+    </div>
+
+    <!-- MODEL SELECTORS -->
+    <div class="model-row">
+      <div class="model-field">
+        <label for="dgModel">Transcription Model</label>
+        <select id="dgModel">
+          <option value="nova-3">Nova 3 (Best accuracy)</option>
+          <option value="nova-2">Nova 2 (Balanced)</option>
+          <option value="nova-2-meeting">Nova 2 — Meeting</option>
+          <option value="nova-2-phonecall">Nova 2 — Phone Call</option>
+          <option value="enhanced">Enhanced (Legacy)</option>
+          <option value="base">Base (Fastest)</option>
+        </select>
+      </div>
+      <div class="model-field">
+        <label for="gemModel">Summary Model</label>
+        <select id="gemModel">
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+          <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+          <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- UPLOAD ZONE -->
+    <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="Upload audio or video file">
+      <input type="file" id="fileInput" accept="audio/*,video/*">
+      <div class="upload-content" id="uploadContent">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+        </div>
+        <div class="upload-title">Drop your file here</div>
+        <div class="upload-subtitle">or <strong>click to browse</strong></div>
+        <div class="upload-formats">
+          <span class="format-tag">MP3</span>
+          <span class="format-tag">WAV</span>
+          <span class="format-tag">AAC</span>
+          <span class="format-tag">MP4</span>
+          <span class="format-tag">MOV</span>
+          <span class="format-tag">WEBM</span>
+          <span class="format-tag">OGG</span>
+        </div>
+      </div>
+      <div class="file-preview" id="filePreview" style="display:none">
+        <div class="file-thumb" id="fileThumb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div class="file-info">
+          <div class="file-name" id="fileName"></div>
+          <div class="file-meta" id="fileMeta"></div>
+        </div>
+        <button class="remove-file" onclick="event.stopPropagation(); removeFile()" title="Remove file" aria-label="Remove file">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Media Preview -->
+    <div class="media-preview" id="mediaPreview"></div>
+
+    <!-- ACTIONS -->
+    <div class="actions" id="actions" style="display:none">
+      <button class="btn btn-primary btn-large" onclick="transcribe()" id="transcribeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        Transcribe
+      </button>
+      <button class="btn btn-ghost btn-large" onclick="summarize()" id="summarizeBtn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        Summarize
+      </button>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-container" id="progressContainer">
+      <div class="progress-header">
+        <div class="progress-label">
+          <div class="spinner"></div>
+          <span id="progressLabel">Uploading...</span>
+        </div>
+        <div class="progress-time" id="progressTime">0:00</div>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill indeterminate" id="progressBar"></div>
+      </div>
+      <div class="progress-status" id="progressStatus">Preparing your file...</div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-toast" id="errorToast">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></svg>
+      <span id="errorMessage"></span>
+    </div>
+
+    <!-- RETRY BANNER -->
+    <div class="retry-banner" id="retryBanner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+      <span id="retryMessage">Retrying... (attempt 1 of 3)</span>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-section" id="resultsSection">
+      <!-- Metrics -->
+      <div class="metrics" id="metricsRow" style="display:none"></div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('transcript')" id="tabTranscript">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+          Transcript
+        </button>
+        <button class="tab" onclick="switchTab('summary')" id="tabSummary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          Summary
+        </button>
+      </div>
+
+      <!-- Transcript Panel -->
+      <div class="tab-panel active" id="panelTranscript">
+        <div class="content-card">
+          <div class="card-toolbar">
+            <span class="card-toolbar-label">Full Transcript</span>
+            <div class="toolbar-actions">
+              <button class="copy-btn" onclick="copyText('transcript')" id="copyTranscript">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+              <button class="copy-btn" onclick="downloadText('transcript')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span>Download</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body" id="transcriptOutput"></div>
+        </div>
+      </div>
+
+      <!-- Summary Panel -->
+      <div class="tab-panel" id="panelSummary">
+        <div class="content-card">
+          <div class="card-toolbar">
+            <span class="card-toolbar-label">Key Points</span>
+            <div class="toolbar-actions">
+              <button class="copy-btn" onclick="copyText('summary')" id="copySummary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+              <button class="copy-btn" onclick="downloadText('summary')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span>Download</span>
+              </button>
+            </div>
+          </div>
+          <div class="card-body summary-body" id="summaryOutput"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      Transcription by Deepgram &middot; Summaries by Gemini &middot; Files stay in your browser
+    </footer>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       JAVASCRIPT
+  ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    // ─── State ───
+    var currentFile = null;
+    var transcriptText = '';
+    var summaryText = '';
+    var MAX_RETRIES = 3;
+
+    // ─── DOM ───
+    var uploadZone = document.getElementById('uploadZone');
+    var fileInput = document.getElementById('fileInput');
+    var uploadContent = document.getElementById('uploadContent');
+    var filePreview = document.getElementById('filePreview');
+    var fileThumb = document.getElementById('fileThumb');
+    var fileNameEl = document.getElementById('fileName');
+    var fileMetaEl = document.getElementById('fileMeta');
+    var mediaPreview = document.getElementById('mediaPreview');
+    var actions = document.getElementById('actions');
+    var progressContainer = document.getElementById('progressContainer');
+    var errorToast = document.getElementById('errorToast');
+    var resultsSection = document.getElementById('resultsSection');
+    var transcriptOutput = document.getElementById('transcriptOutput');
+    var summaryOutput = document.getElementById('summaryOutput');
+    var retryBanner = document.getElementById('retryBanner');
+    var retryMessage = document.getElementById('retryMessage');
+    var metricsRow = document.getElementById('metricsRow');
+
+    // ─── Init ───
+    (function init() {
+      var dg = localStorage.getItem('deepgram_api_key');
+      var gm = localStorage.getItem('gemini_api_key');
+      if (dg) document.getElementById('deepgramKey').value = dg;
+      if (gm) document.getElementById('geminiKey').value = gm;
+    })();
+
+    // ─── API Keys ───
+    function saveKeys() {
+      var dg = document.getElementById('deepgramKey').value.trim();
+      var gm = document.getElementById('geminiKey').value.trim();
+      if (dg) localStorage.setItem('deepgram_api_key', dg);
+      if (gm) localStorage.setItem('gemini_api_key', gm);
+      var status = document.getElementById('apiStatus');
+      status.style.display = 'flex';
+      setTimeout(function() { status.style.display = 'none'; }, 2500);
+    }
+
+    function toggleKeyVis(id) {
+      var input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function toggleSection(name) {
+      var fields = document.getElementById('fields-' + name);
+      var chevron = document.getElementById('chevron-' + name);
+      fields.classList.toggle('collapsed');
+      chevron.classList.toggle('open');
+    }
+
+    function getDeepgramKey() {
+      var key = document.getElementById('deepgramKey').value.trim() || localStorage.getItem('deepgram_api_key');
+      if (!key) { showError('Please enter your Deepgram API key first.'); return null; }
+      return key;
+    }
+
+    function getGeminiKey() {
+      var key = document.getElementById('geminiKey').value.trim() || localStorage.getItem('gemini_api_key');
+      if (!key) { showError('Please enter your Gemini API key first.'); return null; }
+      return key;
+    }
+
+    // ─── Upload ───
+    uploadZone.addEventListener('click', function(e) {
+      if (e.target.closest('.remove-file')) return;
+      fileInput.click();
+    });
+    uploadZone.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    });
+    uploadZone.addEventListener('dragover', function(e) { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', function() { uploadZone.classList.remove('dragover'); });
+    uploadZone.addEventListener('drop', function(e) {
+      e.preventDefault(); uploadZone.classList.remove('dragover');
+      var file = e.dataTransfer.files[0];
+      if (file && isMediaFile(file)) handleFile(file);
+      else showError('Please upload a supported audio or video file.');
+    });
+    fileInput.addEventListener('change', function(e) { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+    function isMediaFile(f) { return f.type.startsWith('audio/') || f.type.startsWith('video/'); }
+
+    function handleFile(file) {
+      if (file.size > 200 * 1024 * 1024) {
+        showError('File is ' + formatSize(file.size) + '. Max for browser upload is ~200 MB.');
+        return;
+      }
+      currentFile = file; hideError();
+      uploadContent.style.display = 'none';
+      filePreview.style.display = 'flex';
+      uploadZone.classList.add('has-file');
+
+      fileNameEl.textContent = file.name;
+      var isVideo = file.type.startsWith('video/');
+      fileThumb.className = 'file-thumb' + (isVideo ? ' is-video' : '');
+      fileThumb.innerHTML = isVideo
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+      fileMetaEl.innerHTML = '<span>' + formatSize(file.size) + '</span><span>' + file.type.split('/')[1].toUpperCase() + '</span>';
+
+      mediaPreview.innerHTML = ''; mediaPreview.classList.remove('visible');
+      if (isVideo) {
+        var v = document.createElement('video'); v.controls = true; v.preload = 'metadata';
+        v.src = URL.createObjectURL(file); mediaPreview.appendChild(v); mediaPreview.classList.add('visible');
+      } else if (file.type.startsWith('audio/')) {
+        var a = document.createElement('audio'); a.controls = true; a.preload = 'metadata';
+        a.src = URL.createObjectURL(file); mediaPreview.appendChild(a); mediaPreview.classList.add('visible');
+      }
+
+      actions.style.display = 'flex';
+      document.getElementById('transcribeBtn').disabled = false;
+      document.getElementById('summarizeBtn').disabled = true;
+    }
+
+    function removeFile() {
+      currentFile = null; fileInput.value = '';
+      uploadContent.style.display = ''; filePreview.style.display = 'none';
+      uploadZone.classList.remove('has-file');
+      mediaPreview.innerHTML = ''; mediaPreview.classList.remove('visible');
+      actions.style.display = 'none';
+      resultsSection.classList.remove('visible');
+      metricsRow.style.display = 'none';
+      transcriptText = ''; summaryText = '';
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    // ─── Retry helpers ───
+    function isRetryable(msg) {
+      var m = (msg || '').toLowerCase();
+      return m.indexOf('503') !== -1 || m.indexOf('429') !== -1 ||
+             m.indexOf('high demand') !== -1 || m.indexOf('overloaded') !== -1 ||
+             m.indexOf('try again') !== -1 || m.indexOf('resource exhausted') !== -1 ||
+             m.indexOf('deadline exceeded') !== -1 || m.indexOf('econnreset') !== -1;
+    }
+
+    function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+
+    function showRetry(attempt) {
+      retryBanner.classList.add('visible');
+      retryMessage.textContent = 'Retrying... (attempt ' + attempt + ' of ' + MAX_RETRIES + ')';
+    }
+    function hideRetry() { retryBanner.classList.remove('visible'); }
+
+    // ─── TRANSCRIBE (Deepgram) ───
+    async function transcribe() {
+      var apiKey = getDeepgramKey();
+      if (!apiKey || !currentFile) return;
+
+      showProgress('Transcribing...', 'Sending to Deepgram for transcription...');
+
+      try {
+        var model = document.getElementById('dgModel').value;
+        var url = 'https://api.deepgram.com/v1/listen?model=' + model
+                + '&smart_format=true&paragraphs=true&diarize=true&filler_words=false&detect_language=true';
+
+        var lastError;
+        var data;
+
+        for (var attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+          if (attempt > 1) {
+            showRetry(attempt - 1);
+            var delay = Math.min(2000 * Math.pow(2, attempt - 2), 15000);
+            updateProgress('Retrying...', 'Attempt ' + attempt + ' of ' + MAX_RETRIES + '...');
+            await sleep(delay);
+          }
+
+          try {
+            var response = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Authorization': 'Token ' + apiKey,
+                'Content-Type': currentFile.type || 'audio/wav'
+              },
+              body: currentFile
+            });
+
+            if (!response.ok) {
+              var errData = await response.json().catch(function() { return {}; });
+              var errMsg = errData.err || errData.error?.message || 'Deepgram returned status ' + response.status;
+              if (isRetryable(errMsg) && attempt < MAX_RETRIES) { lastError = new Error(errMsg); continue; }
+              throw new Error(errMsg);
+            }
+
+            data = await response.json();
+            break; // success
+
+          } catch (err) {
+            if (isRetryable(err.message) && attempt < MAX_RETRIES) { lastError = err; continue; }
+            throw err;
+          }
+        }
+
+        if (!data) throw lastError || new Error('All retry attempts failed.');
+
+        hideRetry();
+
+        var channel = data.results.channels[0];
+        var alternative = channel.alternatives[0];
+        transcriptText = alternative.transcript || '';
+        var confidence = alternative.confidence;
+        var duration = data.metadata.duration;
+
+        // Build metrics
+        var wordCount = transcriptText.split(/\s+/).filter(function(w) { return w.length > 0; }).length;
+        var lang = channel.alternatives[0].languages ? channel.alternatives[0].languages[0] : 'detected';
+        var durMin = Math.floor(duration / 60);
+        var durSec = Math.floor(duration % 60);
+
+        metricsRow.innerHTML =
+          '<div class="metric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span class="val">' + durMin + ':' + (durSec < 10 ? '0' : '') + durSec + '</span> duration</div>' +
+          '<div class="metric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span class="val">' + wordCount.toLocaleString() + '</span> words</div>' +
+          '<div class="metric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="val">' + Math.round(confidence * 100) + '%</span> confidence</div>' +
+          '<div class="metric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span class="val">' + lang + '</span></div>';
+        metricsRow.style.display = 'flex';
+
+        hideProgress();
+        showResults();
+        transcriptOutput.textContent = transcriptText;
+        document.getElementById('summarizeBtn').disabled = false;
+
+      } catch (err) {
+        hideProgress(); hideRetry();
+        showError('Transcription failed: ' + err.message);
+      }
+    }
+
+    // ─── SUMMARIZE (Gemini) ───
+    async function summarize() {
+      var apiKey = getGeminiKey();
+      if (!apiKey || !transcriptText) return;
+
+      if (!summaryText) { showSummaryLoading(); switchTab('summary'); }
+      showProgress('Summarizing...', 'Extracting key points with Gemini...');
+
+      try {
+        var gemModel = document.getElementById('gemModel').value;
+        var body = {
+          systemInstruction: {
+            parts: [{
+              text: 'You are an expert summarizer. Analyze the provided transcript and produce a concise, well-structured summary organized into key points. Format:\n\n1. Start with a **bold one-sentence overview**.\n2. List key topics as bold bullet-point headers.\n3. Under each topic, provide 2-4 concise bullet points.\n4. End with a brief **Takeaway** section (2-3 sentences).\n5. Keep it to ~20% of the original length. No filler words.'
+            }]
+          },
+          contents: [{
+            parts: [
+              { text: transcriptText },
+              { text: 'Summarize the above transcript into key points.' }
+            ]
+          }],
+          generationConfig: { temperature: 0.3, maxOutputTokens: 8192 }
+        };
+
+        var lastError;
+        var data;
+
+        for (var attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+          if (attempt > 1) {
+            showRetry(attempt - 1);
+            var delay = Math.min(2000 * Math.pow(2, attempt - 2), 15000);
+            updateProgress('Retrying...', 'Attempt ' + attempt + ' of ' + MAX_RETRIES + '...');
+            await sleep(delay);
+          }
+
+          try {
+            var response = await fetch(
+              'https://generativelanguage.googleapis.com/v1beta/models/' + gemModel + ':generateContent',
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+                body: JSON.stringify(body)
+              }
+            );
+
+            if (!response.ok) {
+              var errData = await response.json().catch(function() { return {}; });
+              var errMsg = errData.error?.message || 'API returned status ' + response.status;
+              if (isRetryable(errMsg) && attempt < MAX_RETRIES) { lastError = new Error(errMsg); continue; }
+              throw new Error(errMsg);
+            }
+
+            data = await response.json();
+            if (data.error) {
+              var apiErr = new Error(data.error.message);
+              if (isRetryable(apiErr.message) && attempt < MAX_RETRIES) { lastError = apiErr; continue; }
+              throw apiErr;
+            }
+            break; // success
+
+          } catch (err) {
+            if (isRetryable(err.message) && attempt < MAX_RETRIES) { lastError = err; continue; }
+            throw err;
+          }
+        }
+
+        if (!data) throw lastError || new Error('All retry attempts failed.');
+
+        hideRetry();
+        summaryText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No summary returned.';
+
+        hideProgress();
+        showSummaryMarkdown(summaryText);
+        switchTab('summary');
+
+      } catch (err) {
+        hideProgress(); hideRetry();
+        showError('Summarization failed: ' + err.message);
+      }
+    }
+
+    // ─── Summary markdown rendering ───
+    function showSummaryMarkdown(text) {
+      var html = text
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .split('\n')
+        .map(function(line) {
+          if (line.match(/^#{1,3}\s/)) return '<h3>' + line.replace(/^#{1,3}\s+/, '') + '</h3>';
+          if (line.match(/^[\-\*]\s/)) return '<li>' + line.replace(/^[\-\*]\s+/, '') + '</li>';
+          if (line.match(/^\d+\.\s/)) return '<li>' + line.replace(/^\d+\.\s+/, '') + '</li>';
+          if (line.trim() === '') return '';
+          return '<p>' + line + '</p>';
+        })
+        .join('\n')
+        .replace(/((?:<li>.*?<\/li>\n?)+)/g, '<ul>$1</ul>');
+      summaryOutput.innerHTML = html;
+    }
+
+    function showSummaryLoading() {
+      summaryOutput.innerHTML = '<div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>';
+    }
+
+    // ─── Tabs ───
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+      document.getElementById('tab' + (tab === 'transcript' ? 'Transcript' : 'Summary')).classList.add('active');
+      document.getElementById('panel' + (tab === 'transcript' ? 'Transcript' : 'Summary')).classList.add('active');
+    }
+
+    // ─── Copy / Download ───
+    function copyText(type) {
+      var text = type === 'transcript' ? transcriptText : summaryText;
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(function() {
+        var btn = document.getElementById('copy' + (type === 'transcript' ? 'Transcript' : 'Summary'));
+        btn.classList.add('copied');
+        btn.querySelector('span').textContent = 'Copied!';
+        setTimeout(function() { btn.classList.remove('copied'); btn.querySelector('span').textContent = 'Copy'; }, 2000);
+      }).catch(function() {
+        var ta = document.createElement('textarea'); ta.value = text;
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+      });
+    }
+
+    function downloadText(type) {
+      var text = type === 'transcript' ? transcriptText : summaryText;
+      if (!text) return;
+      var blob = new Blob([text], { type: 'text/plain' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url;
+      a.download = 'transcript-' + type + '-' + new Date().toISOString().slice(0, 10) + '.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ─── Progress ───
+    var progressInterval;
+    function showProgress(label, status) {
+      hideError(); hideRetry();
+      progressContainer.classList.add('visible');
+      document.getElementById('progressLabel').textContent = label;
+      document.getElementById('progressStatus').textContent = status;
+      document.getElementById('progressBar').style.width = '0%';
+      document.getElementById('progressBar').classList.add('indeterminate');
+      var seconds = 0; clearInterval(progressInterval);
+      progressInterval = setInterval(function() {
+        seconds++;
+        var m = Math.floor(seconds / 60), s = seconds % 60;
+        document.getElementById('progressTime').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+      }, 1000);
+    }
+
+    function updateProgress(label, status) {
+      document.getElementById('progressLabel').textContent = label;
+      document.getElementById('progressStatus').textContent = status;
+    }
+
+    function hideProgress() { clearInterval(progressInterval); progressContainer.classList.remove('visible'); }
+
+    function showError(msg) {
+      hideProgress(); hideRetry();
+      errorToast.classList.add('visible');
+      document.getElementById('errorMessage').textContent = msg;
+    }
+    function hideError() { errorToast.classList.remove('visible'); hideRetry(); }
+
+    function showResults() { resultsSection.classList.add('visible'); switchTab('transcript'); }
+  </script>
+</body>
+</html>
